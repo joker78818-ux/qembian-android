@@ -14,7 +14,7 @@ because the MINGW64 repo no longer carries e.g. pixman):
 pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja \
           mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 \
           mingw-w64-ucrt-x86_64-pixman mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python \
-          curl xz patch git
+          curl xz patch git diffutils
 scripts/build-qemu-ngage-win.sh
 ```
 

@@ -40,7 +40,7 @@ class WindowsBuild(unittest.TestCase):
         # the MSYS tools the script shells out to (git: meson wrap downloads, run 52572963327),
         # and the build log must land in the job summary (the raw run log is not always
         # fetchable; run 52571743186 died exit 2)
-        for want in ('GITHUB_STEP_SUMMARY', 'curl xz patch git'):
+        for want in ('GITHUB_STEP_SUMMARY', 'curl xz patch git diffutils'):
             self.assertIn(want, w)
         # *.sh stays LF on Windows checkouts (.gitattributes), or bash sees \r tokens
         self.assertIn('*.sh text eol=lf', read('.gitattributes'))

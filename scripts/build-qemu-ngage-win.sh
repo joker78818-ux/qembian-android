@@ -6,7 +6,7 @@
 #   pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja \
 #             mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 \
 #             mingw-w64-ucrt-x86_64-pixman mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python \
-#             curl xz patch git   # git: meson downloads QEMU's dtc/keycodemap wraps with it
+#             curl xz patch git diffutils   # git: meson wrap downloads; diff: qapi-schema tests
 #   scripts/build-qemu-ngage-win.sh [clean]
 # Output: build/qemu-ngage-win/build/qemu-system-arm.exe (+ the MinGW runtime DLLs it needs,
 # copied beside it). Configure downloads QEMU's meson wraps (dtc, keycodemap) as the Linux

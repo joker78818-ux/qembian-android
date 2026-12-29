@@ -75,6 +75,16 @@ Where they must live (paths relative to the repo root):
 The phone window always uses these default paths. (The headless tools `ngage_sess.py` /
 `ngage_run.py` additionally accept `--rom`/`--ppm` overrides.)
 
+**Shortcut: the firmware builder app does step 2 for you.** `eka1/tools/ngage_fwbuild.py`
+is a small Qt window (same PyQt6 as the phone window): pick the phone, add your firmware
+files (or the folder/zip they came in), press **Build firmware** — it runs the same
+extractors the bring-up docs use (`eka1_extract`/`dct4_extract` for DCT4 phones,
+`fiasco`+`xzip_core`+`rm1_nand` for the BB5 FIASCO phones, `rae3_extract`/`ra2_extract` for
+the Communicators) and writes the layout above, verifying the ROM header on the way. The
+UIQ phones (P800/P900/P910i) are not automated yet (their `tools/fw/semc.py` flow is
+manual, see the app's note). It also runs headless:
+`python eka1/tools/ngage_fwbuild.py --list` shows every model's builder and output tree.
+
 ## 3. Install Python for the phone window
 
 The window (`eka1/tools/ngage_phone.py`) is plain Python + PyQt6. Install **Python 3.11+**

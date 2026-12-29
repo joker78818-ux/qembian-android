@@ -81,7 +81,8 @@ class WindowsBuild(unittest.TestCase):
 
     def test_doc(self):
         d = read('docs/windows.md')
-        for want in ('MSYS2', 'build-qemu-ngage-win.sh', 'ngage_phone.py', 'PyQt6'):
+        for want in ('MSYS2', 'build-qemu-ngage-win.sh', 'ngage_phone.py', 'PyQt6',
+                     'ngage_fwbuild.py'):
             self.assertIn(want, d)
 
 

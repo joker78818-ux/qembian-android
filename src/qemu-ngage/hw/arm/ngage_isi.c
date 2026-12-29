@@ -451,10 +451,11 @@ static void enqueue(NgageIsiChan *c, const uint8_t *req, uint32_t reqlen, const 
         unsigned year;
         time_t utc;
 
-        /* base=localtime gives local fields with tm_gmtoff set; base=utc or a date gives UTC fields, gmtoff 0 */
+        /* base=localtime gives local fields; base=utc or a date gives UTC fields.
+         * The true epoch of the local fields is mktime(&tm) -- the portable form of
+         * mktimegm(&tm) - tm.tm_gmtoff (tm_gmtoff is a glibc/BSD extension MinGW lacks). */
         qemu_get_timedate(&tm, 0);
-        utc = -tm.tm_gmtoff;
-        utc += mktimegm(&tm);
+        utc = mktime(&tm);
         gmtime_r(&utc, &tm);
         year = tm.tm_year + 1900;
         t[0] = year >> 8;

@@ -71,7 +71,8 @@ fi
 # on Windows the meson/ninja target carries the .exe suffix; probe instead of assuming
 TGT=qemu-system-arm
 ninja -t targets all 2>/dev/null | grep -q '^qemu-system-arm\.exe:' && TGT=qemu-system-arm.exe
-if ! ninja "$TGT" > "$ROOT/build/logs/qemu-ngage-win-build.log" 2>&1; then
+# -k 0: keep going past a failure so one CI run surfaces every broken file, not just the first
+if ! ninja -k 0 "$TGT" > "$ROOT/build/logs/qemu-ngage-win-build.log" 2>&1; then
   grep -E 'FAILED:|: error:|undefined reference|cannot find|fatal error|ld returned' \
     "$ROOT/build/logs/qemu-ngage-win-build.log" | head -40
   echo "build failed: build/logs/qemu-ngage-win-build.log" >&2; exit 1

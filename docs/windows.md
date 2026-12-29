@@ -7,12 +7,13 @@ still Linux-only: its toolchains are the podman containers in `container/`.
 
 ## Build the QEMU binary
 
-In an **MSYS2 MINGW64** shell (install MSYS2 from <https://www.msys2.org>, then):
+In an **MSYS2 UCRT64** shell (install MSYS2 from <https://www.msys2.org>, then; UCRT64
+because the MINGW64 repo no longer carries e.g. pixman):
 
 ```sh
-pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-meson mingw-w64-x86_64-ninja \
-          mingw-w64-x86_64-pkgconf mingw-w64-x86_64-glib2 \
-          mingw-w64-x86_64-pixman mingw-w64-x86_64-zlib mingw-w64-x86_64-python
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja \
+          mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 \
+          mingw-w64-ucrt-x86_64-pixman mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python
 scripts/build-qemu-ngage-win.sh
 ```
 

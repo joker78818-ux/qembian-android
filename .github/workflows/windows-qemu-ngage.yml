@@ -37,17 +37,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc mingw-w64-x86_64-meson mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-pkgconf mingw-w64-x86_64-glib2 mingw-w64-x86_64-pixman
-            mingw-w64-x86_64-zlib mingw-w64-x86_64-python
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 mingw-w64-ucrt-x86_64-pixman
+            mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python
       - name: Build qemu-system-arm.exe (scripts/build-qemu-ngage-win.sh)
-        shell: "msys2 {msystem: MINGW64}"
+        shell: "msys2 {msystem: UCRT64}"
         run: ./scripts/build-qemu-ngage-win.sh
       - name: Smoke test (version + NGAGE machines)
-        shell: "msys2 {msystem: MINGW64}"
+        shell: "msys2 {msystem: UCRT64}"
         run: |
           ./build/qemu-ngage-win/build/qemu-system-arm.exe --version
           ./build/qemu-ngage-win/build/qemu-system-arm.exe -machine help | grep -E "ngageqd|nokia6630|nokian70|nokia9210|p910i"

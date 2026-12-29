@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Build the EKA1 qemu-system-arm for Windows (docs/windows.md), the Windows twin of
 # scripts/build-qemu-ngage.sh (same overlay, same patches, own tree so the Linux build is
-# untouched). Run it from an MSYS2 MINGW64 shell, with the MinGW64 toolchain on PATH:
-#   pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-meson mingw-w64-x86_64-ninja \
-#             mingw-w64-x86_64-pkgconf mingw-w64-x86_64-glib2 \
-#             mingw-w64-x86_64-pixman mingw-w64-x86_64-zlib mingw-w64-x86_64-python
+# untouched). Run it from an MSYS2 UCRT64 shell, with the UCRT64 toolchain on PATH (the
+# MINGW64 repo no longer carries e.g. pixman; UCRT64 is the current default environment):
+#   pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja \
+#             mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 \
+#             mingw-w64-ucrt-x86_64-pixman mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python
 #   scripts/build-qemu-ngage-win.sh [clean]
 # Output: build/qemu-ngage-win/build/qemu-system-arm.exe (+ the MinGW runtime DLLs it needs,
 # copied beside it). Configure downloads QEMU's meson wraps (dtc, keycodemap) as the Linux
@@ -13,7 +14,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 case "$(uname -s)" in
   *MINGW*|*MSYS*|*CYGWIN*) ;;
-  *) echo "warning: this script wants an MSYS2 MINGW64 shell (uname: $(uname -s))" >&2 ;;
+  *) echo "warning: this script wants an MSYS2 UCRT64 shell (uname: $(uname -s))" >&2 ;;
 esac
 VER=11.1.3
 B=build/qemu-ngage-win
@@ -63,11 +64,16 @@ if ! ninja qemu-system-arm > "$ROOT/build/logs/qemu-ngage-win-build.log" 2>&1; t
   echo "build failed: build/logs/qemu-ngage-win-build.log" >&2; exit 1
 fi
 grep -E 'ngage\.c.*warning' "$ROOT/build/logs/qemu-ngage-win-build.log" || true
-# the runtime DLLs the exe needs, beside it (from the MinGW64 prefix it was linked against)
+# the runtime DLLs the exe needs, beside it (from the prefix it was linked against:
+# $MINGW_PREFIX is /ucrt64 in a UCRT64 shell, /mingw64 in a MINGW64 one)
+DLLDIR="${MINGW_PREFIX:-/ucrt64}/bin"
 for dll in libglib-2.0-0.dll libgobject-2.0-0.dll libpixman-1-0.dll libpcre2-8-0.dll \
            libintl-8.dll libiconv-2.dll libzstd.dll libbz2-1.dll libz.dll \
            libgcrypt-20.dll libgpg-error-0.dll libcurl-4.dll libssl-3-x64.dll \
            libcrypto-3-x64.dll libssh2-1.dll libbrotlicommon.dll libbrotlidec.dll; do
-  [ -f "/mingw64/bin/$dll" ] && cp -n "/mingw64/bin/$dll" . || true
+  [ -f "$DLLDIR/$dll" ] && cp -n "$DLLDIR/$dll" . || true
+done
+ls -l qemu-system-arm.exe
+|| true
 done
 ls -l qemu-system-arm.exe

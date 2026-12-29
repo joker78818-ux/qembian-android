@@ -25,12 +25,15 @@ class WindowsBuild(unittest.TestCase):
 
     def test_workflow(self):
         w = read('.github/workflows/windows-qemu-ngage.yml')
-        for want in ('windows-latest', 'setup-msys2', 'MINGW64', 'build-qemu-ngage-win.sh',
-                     'qemu-system-arm.exe', '-machine help', 'qemu-system-arm-win64'):
+        for want in ('windows-latest', 'setup-msys2', 'UCRT64', 'build-qemu-ngage-win.sh',
+                     'qemu-system-arm.exe', '-machine help', 'qemu-system-arm-win64',
+                     'mingw-w64-ucrt-x86_64-pixman'):
             self.assertIn(want, w)
         # the msys2 shell value must be quoted: unquoted, GitHub's parser rejects the
-        # flow-map-like `{msystem: ...}` (run 52565484997 died at file parse, line 47)
-        self.assertIn('shell: "msys2 {msystem: MINGW64}"', w)
+        # flow-map-like `{msystem: ...}` (run 52565484997 died at file parse, line 47);
+        # and the msystem is UCRT64 (pixman has no MINGW64 package any more)
+        self.assertIn('shell: "msys2 {msystem: UCRT64}"', w)
+        self.assertNotIn('mingw-w64-x86_64-pixman', w)
 
     def test_portable_flash_io(self):
         h = read('src/qemu-ngage/hw/arm/ngage_io.h')

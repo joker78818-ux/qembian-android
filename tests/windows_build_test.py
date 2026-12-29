@@ -24,7 +24,9 @@ class WindowsBuild(unittest.TestCase):
                      # MSYS2 tar cannot create the u-boot symlinks under roms/ on Windows
                      '--exclude "qemu-$VER/roms/*"',
                      # the ninja target is qemu-system-arm.exe on Windows (run 52574484985)
-                     '-t targets'):
+                     '-t targets',
+                     # a no-match grep must not pipefail-kill the script before its echo
+                     'head -40 || true'):
             self.assertIn(want, s)
 
     def test_build_script_syntax(self):

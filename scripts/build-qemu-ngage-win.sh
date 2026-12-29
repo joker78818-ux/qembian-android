@@ -72,7 +72,8 @@ fi
 TGT=qemu-system-arm
 ninja -t targets all 2>/dev/null | grep -q '^qemu-system-arm\.exe:' && TGT=qemu-system-arm.exe
 if ! ninja "$TGT" > "$ROOT/build/logs/qemu-ngage-win-build.log" 2>&1; then
-  grep -E 'error|FAILED' "$ROOT/build/logs/qemu-ngage-win-build.log" | head -20
+  grep -E 'FAILED:|: error:|undefined reference|cannot find|fatal error|ld returned' \
+    "$ROOT/build/logs/qemu-ngage-win-build.log" | head -40
   echo "build failed: build/logs/qemu-ngage-win-build.log" >&2; exit 1
 fi
 grep -E 'ngage\.c.*warning' "$ROOT/build/logs/qemu-ngage-win-build.log" || true

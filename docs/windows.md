@@ -18,6 +18,11 @@ tab boots the result (booting from a dev build in `build/qemu-ngage-win\` or
 `NGAGE_QEMU` also work). `--check` prints where QEMU resolves from. Prefer the manual
 steps? They still work exactly as below.
 
+**Or take the exe:** the `windows-exe` workflow builds `Qembian.exe` with PyInstaller
+(`packaging/qembian.spec`) and attaches the `Qembian-win64` artifact — unzip it, drop a
+QEMU build into its `bin\` folder, run `Qembian.exe`. No Python needed on the target
+machine (the firmware trees it builds live under `_internal\eka1\` in the bundle).
+
 ## 1. Build the QEMU binary
 
 In an **MSYS2 UCRT64** shell (install MSYS2 from <https://www.msys2.org>, then; UCRT64

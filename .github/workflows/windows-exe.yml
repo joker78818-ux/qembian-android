@@ -1,0 +1,87 @@
+# Windows: build Qembian.exe (PyInstaller, packaging/qembian.spec) and smoke-test the
+# frozen app. Two checks that need no QEMU and no display: --check must exit 1 with its
+# "QEMU not found" guidance (proves the exe starts and resolves bin\), and a delegated
+# tool call (rm1_nand.py --help through the exe's frozen re-dispatch) must exit 0
+# (proves the bundled extractor scripts run). The artifact is the onedir folder:
+# unzip it, drop a QEMU build into bin\, run Qembian.exe.
+# Separate from windows-qemu-ngage.yml (the emulator) and windows-fwbuild.yml (Qt tests).
+
+name: Windows Qembian exe (PyInstaller)
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "packaging/qembian.spec"
+      - "eka1/tools/qembian.py"
+      - "eka1/tools/ngage_fwbuild.py"
+      - "eka1/tools/ngage_phone.py"
+      - "eka1/tools/ngage_sess.py"
+      - "eka1/tools/ngage_run.py"
+      - "eka1/tools/eka1_extract.py"
+      - "eka1/tools/xzip_core.py"
+      - "eka1/tools/rm1_nand.py"
+      - "eka1/tools/rae3_extract.py"
+      - "eka1/tools/ra2_extract.py"
+      - "eka1/dct4_extract.py"
+      - "tools/fiasco.py"
+      - "src/qemu-ngage/*.txt"
+      - "tests/qembian_app_test.py"
+      - ".github/workflows/windows-exe.yml"
+  pull_request:
+    paths:
+      - "packaging/qembian.spec"
+      - "eka1/tools/qembian.py"
+      - "eka1/tools/ngage_fwbuild.py"
+      - "eka1/tools/ngage_phone.py"
+      - "eka1/tools/ngage_sess.py"
+      - "eka1/tools/ngage_run.py"
+      - "eka1/tools/eka1_extract.py"
+      - "eka1/tools/xzip_core.py"
+      - "eka1/tools/rm1_nand.py"
+      - "eka1/tools/rae3_extract.py"
+      - "eka1/tools/ra2_extract.py"
+      - "eka1/dct4_extract.py"
+      - "tools/fiasco.py"
+      - "src/qemu-ngage/*.txt"
+      - "tests/qembian_app_test.py"
+      - ".github/workflows/windows-exe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-exe-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Qembian.exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyQt6 + PyInstaller
+        run: python -m pip install PyQt6 pyinstaller
+      - name: Build Qembian.exe (packaging/qembian.spec)
+        run: pyinstaller --noconfirm packaging/qembian.spec
+      - name: Add bin\ placeholder + README
+        shell: bash
+        run: |
+          mkdir -p dist/Qembian/bin
+          printf 'Put the QEMU Windows build here: qemu-system-arm.exe and its DLLs\n(scripts/build-qemu-ngage-win.sh, or the qemu-system-arm-win64 CI artifact).\n' > dist/Qembian/bin/README.txt
+          printf 'Qembian.exe - run it; put the QEMU build in bin\\ beside it.\nFirmware trees the app builds live under _internal\\eka1\\ (the bundle layout).\n' > dist/Qembian/README.txt
+      - name: Smoke-test the frozen exe
+        run: |
+          $p = Start-Process './dist/Qembian/Qembian.exe' -ArgumentList '--check' -Wait -PassThru
+          if ($p.ExitCode -ne 1) { throw "expected --check rc 1 (no QEMU in bin\), got $($p.ExitCode)" }
+          $h = Start-Process './dist/Qembian/Qembian.exe' -ArgumentList '-I', './dist/Qembian/_internal/eka1/tools/rm1_nand.py', '--help' -Wait -PassThru
+          if ($h.ExitCode -ne 0) { throw "delegated rm1_nand --help rc=$($h.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Qembian-win64
+          path: dist/Qembian
+          if-no-files-found: error

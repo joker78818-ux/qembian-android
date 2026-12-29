@@ -69,6 +69,15 @@ class WindowsBuild(unittest.TestCase):
                      'ngage_fwbuild.py --list', 'qembian.py --check'):
             self.assertIn(want, w)
 
+    def test_exe_workflow(self):
+        w = read('.github/workflows/windows-exe.yml')
+        for want in ('windows-latest', 'pyinstaller', 'packaging/qembian.spec',
+                     'Qembian-win64', '--check', 'rm1_nand.py'):
+            self.assertIn(want, w)
+        spec = read('packaging/qembian.spec')
+        for want in ('qembian.py', 'ngage_phone', 'console=False'):
+            self.assertIn(want, spec)
+
     def test_portable_flash_io(self):
         h = read('src/qemu-ngage/hw/arm/ngage_io.h')
         self.assertIn('ngage_pread', h)

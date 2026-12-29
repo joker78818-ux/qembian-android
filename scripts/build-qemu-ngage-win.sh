@@ -68,7 +68,10 @@ if [ ! -f build.ninja ]; then
     --disable-plugins --disable-opengl --disable-slirp 2>&1 \
     | tee "$ROOT/build/logs/qemu-ngage-win-configure.log" | tail -20
 fi
-if ! ninja qemu-system-arm > "$ROOT/build/logs/qemu-ngage-win-build.log" 2>&1; then
+# on Windows the meson/ninja target carries the .exe suffix; probe instead of assuming
+TGT=qemu-system-arm
+ninja -t targets all 2>/dev/null | grep -q '^qemu-system-arm\.exe:' && TGT=qemu-system-arm.exe
+if ! ninja "$TGT" > "$ROOT/build/logs/qemu-ngage-win-build.log" 2>&1; then
   grep -E 'error|FAILED' "$ROOT/build/logs/qemu-ngage-win-build.log" | head -20
   echo "build failed: build/logs/qemu-ngage-win-build.log" >&2; exit 1
 fi

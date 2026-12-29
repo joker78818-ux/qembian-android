@@ -22,7 +22,9 @@ class WindowsBuild(unittest.TestCase):
         for want in ('build/qemu-ngage-win', 'qemu-system-arm.exe', 'sources.lock',
                      '--disable-slirp', 'patches/qemu-ngage/*.patch', 'CONFIG_NGAGE',
                      # MSYS2 tar cannot create the u-boot symlinks under roms/ on Windows
-                     '--exclude "qemu-$VER/roms/*"'):
+                     '--exclude "qemu-$VER/roms/*"',
+                     # the ninja target is qemu-system-arm.exe on Windows (run 52574484985)
+                     '-t targets'):
             self.assertIn(want, s)
 
     def test_workflow(self):

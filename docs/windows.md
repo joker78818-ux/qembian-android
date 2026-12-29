@@ -9,6 +9,15 @@ This guide takes you from a fresh clone to a booted phone: build the emulator (s
 supply your phone's firmware (step 2), install the Python window (step 3), boot (step 4).
 Steps 5–7 cover controls, headless sessions and Windows-specific troubleshooting.
 
+**Fastest path — the all-in-one app.** `eka1/tools/qembian.py` is the whole thing in one
+window (firmware builder + phone emulator) and its only requirement is the QEMU build:
+build it (step 1) or download the CI artifact, put `qemu-system-arm.exe` and its DLLs in
+the repo's `bin\` folder, install Python + PyQt6 (step 3), then run
+`python eka1/tools/qembian.py`. The **Firmware** tab does step 2 for you; the **Phone**
+tab boots the result (booting from a dev build in `build/qemu-ngage-win\` or
+`NGAGE_QEMU` also work). `--check` prints where QEMU resolves from. Prefer the manual
+steps? They still work exactly as below.
+
 ## 1. Build the QEMU binary
 
 In an **MSYS2 UCRT64** shell (install MSYS2 from <https://www.msys2.org>, then; UCRT64

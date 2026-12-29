@@ -64,8 +64,9 @@ class WindowsBuild(unittest.TestCase):
     def test_fwbuild_workflow(self):
         w = read('.github/workflows/windows-fwbuild.yml')
         for want in ('windows-latest', 'setup-python', 'PyQt6',
-                     'tests.ngage_fwbuild_test', 'QT_QPA_PLATFORM=offscreen',
-                     'ngage_fwbuild.py --list'):
+                     'tests.ngage_fwbuild_test', 'tests.qembian_app_test',
+                     'QT_QPA_PLATFORM=offscreen',
+                     'ngage_fwbuild.py --list', 'qembian.py --check'):
             self.assertIn(want, w)
 
     def test_portable_flash_io(self):
@@ -89,7 +90,7 @@ class WindowsBuild(unittest.TestCase):
     def test_doc(self):
         d = read('docs/windows.md')
         for want in ('MSYS2', 'build-qemu-ngage-win.sh', 'ngage_phone.py', 'PyQt6',
-                     'ngage_fwbuild.py'):
+                     'ngage_fwbuild.py', 'qembian.py'):
             self.assertIn(want, d)
 
 

@@ -57,7 +57,7 @@ if [ ! -f build.ninja ]; then
   # Windows audio backends. --disable-werror: upstream MinGW warnings must not stop the build.
   "../qemu-$VER/configure" --target-list=arm-softmmu --disable-docs --disable-werror \
     --disable-plugins --disable-opengl --disable-slirp 2>&1 \
-    | tee "$ROOT/build/logs/qemu-ngage-win-configure.log" | tail -3
+    | tee "$ROOT/build/logs/qemu-ngage-win-configure.log" | tail -20
 fi
 if ! ninja qemu-system-arm > "$ROOT/build/logs/qemu-ngage-win-build.log" 2>&1; then
   grep -E 'error|FAILED' "$ROOT/build/logs/qemu-ngage-win-build.log" | head -20

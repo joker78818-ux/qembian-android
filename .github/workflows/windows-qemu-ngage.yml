@@ -1,4 +1,4 @@
-# Windows: build the EKA1 qemu-system-arm.exe (scripts/build-qemu-ngage-win.sh, MSYS2/MinGW64)
+# Windows: build the EKA1 qemu-system-arm.exe (scripts/build-qemu-ngage-win.sh, MSYS2/UCRT64)
 # and smoke-test it (version + the NGAGE machines registered). The exe is the CI artifact;
 # docs/windows.md has the local setup (the same MSYS2 packages) and how to run the phones.
 # Separate from ci.yml (the Linux host tests).
@@ -43,9 +43,28 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 mingw-w64-ucrt-x86_64-pixman
             mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python
+            curl xz patch
       - name: Build qemu-system-arm.exe (scripts/build-qemu-ngage-win.sh)
         shell: "msys2 {0}"
-        run: ./scripts/build-qemu-ngage-win.sh
+        run: |
+          rc=0
+          bash scripts/build-qemu-ngage-win.sh > build-step.log 2>&1 || rc=$?
+          tail -n 60 build-step.log
+          grep -E "error:|FAILED|fatal error|not found|No such file" build-step.log \
+            | head -20 | sed 's/%/%25/g; s/\r$//' \
+            | while IFS= read -r line; do echo "::error::$line"; done
+          summary="$(cygpath -u "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "$GITHUB_STEP_SUMMARY")"
+          {
+            echo "## build step log (exit $rc)"
+            echo '```text'
+            tail -n 150 build-step.log
+            if [ -f build/logs/qemu-ngage-win-configure.log ]; then
+              echo '## configure log tail'
+              tail -n 60 build/logs/qemu-ngage-win-configure.log
+            fi
+            echo '```'
+          } >> "$summary" 2>/dev/null || true
+          exit $rc
       - name: Smoke test (version + NGAGE machines)
         shell: "msys2 {0}"
         run: |

@@ -28,6 +28,9 @@ class WindowsBuild(unittest.TestCase):
         for want in ('windows-latest', 'setup-msys2', 'MINGW64', 'build-qemu-ngage-win.sh',
                      'qemu-system-arm.exe', '-machine help', 'qemu-system-arm-win64'):
             self.assertIn(want, w)
+        # the msys2 shell value must be quoted: unquoted, GitHub's parser rejects the
+        # flow-map-like `{msystem: ...}` (run 52565484997 died at file parse, line 47)
+        self.assertIn('shell: "msys2 {msystem: MINGW64}"', w)
 
     def test_portable_flash_io(self):
         h = read('src/qemu-ngage/hw/arm/ngage_io.h')

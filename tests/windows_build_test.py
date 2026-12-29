@@ -29,10 +29,11 @@ class WindowsBuild(unittest.TestCase):
                      'qemu-system-arm.exe', '-machine help', 'qemu-system-arm-win64',
                      'mingw-w64-ucrt-x86_64-pixman'):
             self.assertIn(want, w)
-        # the msys2 shell value must be quoted: unquoted, GitHub's parser rejects the
-        # flow-map-like `{msystem: ...}` (run 52565484997 died at file parse, line 47);
-        # and the msystem is UCRT64 (pixman has no MINGW64 package any more)
-        self.assertIn('shell: "msys2 {msystem: UCRT64}"', w)
+        # the shell must be the format-string form: unquoted `{msystem: ...}` dies at YAML
+        # parse (run 52565484997) and even quoted the runner rejects it as an invalid shell
+        # option (run 52571232570) — the environment comes from setup-msys2's msystem: input
+        self.assertIn('shell: "msys2 {0}"', w)
+        self.assertNotIn('{msystem:', w)
         self.assertNotIn('mingw-w64-x86_64-pixman', w)
 
     def test_portable_flash_io(self):

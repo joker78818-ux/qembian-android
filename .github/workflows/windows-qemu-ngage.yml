@@ -44,10 +44,10 @@ jobs:
             mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 mingw-w64-ucrt-x86_64-pixman
             mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python
       - name: Build qemu-system-arm.exe (scripts/build-qemu-ngage-win.sh)
-        shell: "msys2 {msystem: UCRT64}"
+        shell: "msys2 {0}"
         run: ./scripts/build-qemu-ngage-win.sh
       - name: Smoke test (version + NGAGE machines)
-        shell: "msys2 {msystem: UCRT64}"
+        shell: "msys2 {0}"
         run: |
           ./build/qemu-ngage-win/build/qemu-system-arm.exe --version
           ./build/qemu-ngage-win/build/qemu-system-arm.exe -machine help | grep -E "ngageqd|nokia6630|nokian70|nokia9210|p910i"

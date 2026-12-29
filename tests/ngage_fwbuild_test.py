@@ -40,7 +40,8 @@ class Registry(unittest.TestCase):
                  'nokia9210': 'eka1/rae3', 'nokia9500': 'eka1/ra2', 'p910i': 'eka1/p910i',
                  'nokia7710': 'eka1/rm12'}
         for model, want in cases.items():
-            self.assertEqual(want, str(fw.codename_root(model).relative_to(fw.ROOT)), model)
+            # as_posix: on Windows str(Path) uses backslashes, the want strings don't
+            self.assertEqual(want, fw.codename_root(model).relative_to(fw.ROOT).as_posix(), model)
         # and the derived root really is the prefix of the rom/ppm paths MODELS expects
         for model, m in nr.MODELS.items():
             root = fw.codename_root(model)
@@ -219,7 +220,8 @@ class GuiSmoke(unittest.TestCase):
         w = self._window()
         self.assertEqual(24, w.model_box.count())
         self.assertEqual('nokian70', w._model())
-        self.assertTrue(w.out_edit.text().endswith('eka1/rm84'), w.out_edit.text())
+        self.assertTrue(w.out_edit.text().replace('\\', '/').endswith('eka1/rm84'),
+                        w.out_edit.text())
         self.assertTrue(w.build_btn.isEnabled())
         self.assertIn('BB5 FIASCO', w.hint.text())
 
@@ -230,7 +232,8 @@ class GuiSmoke(unittest.TestCase):
         self.assertIn('semc', w.hint.text())
         self._select(w, 'nokia6630')
         self.assertTrue(w.build_btn.isEnabled())
-        self.assertTrue(w.out_edit.text().endswith('eka1/rm1'), w.out_edit.text())
+        self.assertTrue(w.out_edit.text().replace('\\', '/').endswith('eka1/rm1'),
+                        w.out_edit.text())
 
     def test_build_with_fake_firmware_fails_cleanly(self):
         w = self._window()

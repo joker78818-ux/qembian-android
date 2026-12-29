@@ -60,7 +60,13 @@ jobs:
         run: python -m pip install PyQt6
       - name: Unit tests (builder logic + offscreen-Qt window smoke)
         shell: bash
-        run: QT_QPA_PLATFORM=offscreen python -m unittest tests.ngage_fwbuild_test tests.windows_build_test -v
+        run: |
+          rc=0
+          QT_QPA_PLATFORM=offscreen python -m unittest tests.ngage_fwbuild_test tests.windows_build_test -v > test-output.log 2>&1 || rc=$?
+          grep -E "^(FAIL|ERROR):|AssertionError" test-output.log | sed 's/%/%25/g' \
+            | while IFS= read -r line; do echo "::error::$line"; done || true
+          tail -n 80 test-output.log
+          exit $rc
       - name: CLI smoke (--list shows the models)
         shell: bash
         run: python eka1/tools/ngage_fwbuild.py --list | grep -E "nokian70|nokia6630|p910i|ngageqd"

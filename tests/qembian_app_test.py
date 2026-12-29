@@ -114,6 +114,48 @@ class CheckMode(unittest.TestCase):
             self.assertIn('bin', out.getvalue())
 
 
+class FrozenEntry(unittest.TestCase):
+    """The PyInstaller re-dispatch: [exe, -I?, tool.py, args...] must run the bundled
+    tool with the tool's own argv and propagate its exit code."""
+
+    def _tool(self, td, body):
+        tool = Path(td) / 'rm1_nand.py'
+        tool.write_text(body)
+        return tool
+
+    def test_runs_tool_and_propagates_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            tool = self._tool(td, 'import sys\nprint("tool argv:", sys.argv[1:])\n'
+                                  'sys.exit(int(sys.argv[1]))\n')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rc = qb._frozen_entry(['Qembian.exe', '-I', str(tool), '3'])
+            self.assertEqual(3, rc)
+            self.assertIn("tool argv: ['3']", out.getvalue())
+
+    def test_no_dash_i(self):
+        with tempfile.TemporaryDirectory() as td:
+            tool = self._tool(td, 'import sys\nsys.exit(0)\n')
+            self.assertEqual(0, qb._frozen_entry(['Qembian.exe', str(tool)]))
+
+    def test_not_a_tool_invocation(self):
+        self.assertIsNone(qb._frozen_entry(['Qembian.exe']))
+        self.assertIsNone(qb._frozen_entry(['Qembian.exe', '--check']))
+        self.assertIsNone(qb._frozen_entry(['Qembian.exe', '-I', '--check']))
+        self.assertIsNone(qb._frozen_entry(['Qembian.exe', 'notes.txt']))   # unknown name
+        self.assertIsNone(qb._frozen_entry(['Qembian.exe', 'rm1_nand.py']))  # missing file
+
+    def test_bin_dir_beside_exe_when_frozen(self):
+        with mock.patch.object(sys, 'frozen', True, create=True), \
+                mock.patch.object(sys, 'executable', r'C:\apps\Qembian\Qembian.exe'):
+            got = qb.default_bin_dir()
+        self.assertEqual(Path(r'C:\apps\Qembian\Qembian.exe').resolve().parent / 'bin', got)
+
+    def test_bin_dir_in_repo_when_not_frozen(self):
+        with mock.patch.object(sys, 'frozen', False, create=True):
+            self.assertEqual(qb.ROOT / 'bin', qb.default_bin_dir())
+
+
 @unittest.skipUnless(qb.HAVE_QT, 'PyQt6 not installed (CI installs it on windows-latest)')
 class GuiSmoke(unittest.TestCase):
     @classmethod

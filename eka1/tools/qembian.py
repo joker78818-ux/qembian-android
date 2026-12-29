@@ -18,11 +18,17 @@ Tabs:
 QEMU resolution, session naming and the sess argv are pure functions (unit-tested
 headless in tests/qembian_app_test.py); PyQt6 comes from ngage_fwbuild's optional
 import, and ngage_phone is imported lazily at boot (it needs Qt).
+
+Packaged as Qembian.exe by packaging/qembian.spec (PyInstaller, onedir; CI workflow
+windows-exe.yml). Frozen, bin\\ sits beside the exe and _frozen_entry re-dispatches
+the [sys.executable, tool.py, ...] subprocess calls the app makes into the bundled
+tool scripts (sys.executable is the exe itself then).
 """
 from __future__ import annotations
 
 import argparse
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -35,8 +41,24 @@ import ngage_run as nr              # noqa: E402  (MODELS + ROOT)
 import ngage_sess as ns             # noqa: E402  (session daemon client)
 
 ROOT = nr.ROOT
-BIN_DIR = ROOT / 'bin'
 SESS_PY = HERE / 'ngage_sess.py'
+
+# The tools this app shells out to as [sys.executable, tool.py, ...] subprocesses
+# (ngage_fwbuild's extractors, the phone boot's ngage_sess start/stop). Frozen
+# (PyInstaller), sys.executable is Qembian.exe itself, so _frozen_entry below
+# re-dispatches those invocations to the bundled scripts.
+FROZEN_TOOLS = {'ngage_sess.py', 'eka1_extract.py', 'dct4_extract.py', 'fiasco.py',
+                'xzip_core.py', 'rm1_nand.py', 'rae3_extract.py', 'ra2_extract.py'}
+
+
+def default_bin_dir() -> Path:
+    """Where the QEMU build is expected: bin\\ beside the exe when frozen, else <repo>/bin."""
+    if getattr(sys, 'frozen', False):
+        return Path(sys.executable).resolve().parent / 'bin'
+    return ROOT / 'bin'
+
+
+BIN_DIR = default_bin_dir()
 QEMU_EXE = 'qemu-system-arm.exe' if os.name == 'nt' else 'qemu-system-arm'
 RUNNING_STATES = ('running', 'frozen', 'paused')   # ngage_phone.main's test
 
@@ -319,7 +341,32 @@ def gui_main(argv=None) -> int:
     return app.exec()
 
 
+def _frozen_entry(argv) -> int | None:
+    """Frozen re-dispatch (see FROZEN_TOOLS): argv[1] (after an optional -I) names a
+    bundled tool script + its args -> run it in-process via runpy with sys.argv set
+    as the desktop subprocess would see it, and return its exit code. None = not a
+    tool invocation, proceed as the Qembian app."""
+    args = list(argv[1:])
+    if args and args[0] == '-I':
+        args = args[1:]
+    if not args:
+        return None
+    tool = Path(args[0])
+    if tool.name not in FROZEN_TOOLS or not tool.is_file():
+        return None
+    sys.argv = [str(tool), *args[1:]]
+    try:
+        runpy.run_path(str(tool), run_name='__main__')
+    except SystemExit as e:
+        return e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+    return 0
+
+
 def main(argv=None) -> int:
+    if getattr(sys, 'frozen', False):
+        rc = _frozen_entry(sys.argv if argv is None else argv)
+        if rc is not None:
+            return rc
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--check', action='store_true',
                     help='print where the QEMU binary resolves from; exit 0 if found, else 1')

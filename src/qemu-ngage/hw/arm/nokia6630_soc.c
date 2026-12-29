@@ -17,6 +17,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "qemu/osdep.h"
+#include "ngage_io.h"   /* ngage_pread/pwrite; qemu_open_old + O_BINARY at the opens */
 #include "qemu/log.h"
 #include "qemu/timer.h"
 #include "qemu/host-utils.h"
@@ -565,7 +566,7 @@ static uint8_t *rm1_sram;
 static void nand_flush(Rm1Nand *n, uint32_t first, uint32_t pages)
 {
     if (rm1_nand_fd >= 0 &&
-        pwrite(rm1_nand_fd, rm1_nand_page(n, first), (size_t)pages * RM1_NAND_RAW,
+        ngage_pwrite(rm1_nand_fd, rm1_nand_page(n, first), (size_t)pages * RM1_NAND_RAW,
                (off_t)first * RM1_NAND_RAW) != (ssize_t)pages * RM1_NAND_RAW) {
         error_report("nokia6630: NAND write-through failed");
     }
@@ -610,12 +611,12 @@ void rm1_nand_init(MemoryRegion *sys, struct omap_mpu_state_s *mpu, const char *
     rm1_nand.store = g_malloc(RM1_NAND_SIZE);
     memset(rm1_nand.store, 0xff, RM1_NAND_SIZE);
     if (flash) {
-        rm1_nand_fd = open(flash, O_RDWR | O_CREAT, 0644);
+        rm1_nand_fd = qemu_open_old(flash, O_RDWR | O_CREAT | O_BINARY, 0644);
         if (rm1_nand_fd < 0) {
             error_report("nokia6630: cannot open the NAND file %s", flash);
             exit(1);
         }
-        if (pread(rm1_nand_fd, rm1_nand.store, RM1_NAND_SIZE, 0) == (ssize_t)RM1_NAND_SIZE) {
+        if (ngage_pread(rm1_nand_fd, rm1_nand.store, RM1_NAND_SIZE, 0) == (ssize_t)RM1_NAND_SIZE) {
             pristine = NULL;            /* the kept NAND */
         }
     }

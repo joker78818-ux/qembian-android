@@ -24,6 +24,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "qemu/osdep.h"
+#include "ngage_io.h"   /* ngage_pread/pwrite; qemu_open_old + O_BINARY at the opens */
 #include "qemu/units.h"
 #include "qemu/log.h"
 #include "qemu/error-report.h"
@@ -359,7 +360,7 @@ static void ra2_blk_write(void *opaque, hwaddr addr, uint64_t val, unsigned size
         return;
     }
     if (val == 2 && part == 0 && ra2_flash_fd >= 0 &&
-        pwrite(ra2_flash_fd, p->data + (uint64_t)sec * 512, (size_t)cnt * 512, (off_t)sec * 512) !=
+        ngage_pwrite(ra2_flash_fd, p->data + (uint64_t)sec * 512, (size_t)cnt * 512, (off_t)sec * 512) !=
         (ssize_t)cnt * 512) {
         warn_report("%s: flash file: write of sectors %u+%u failed", ra2_phone->machine, sec, cnt);
     }
@@ -378,13 +379,13 @@ static void ra2_flash_open(Ra2Part *p)
     if (!ra2_flash) {
         return;
     }
-    ra2_flash_fd = open(ra2_flash, O_RDWR | O_CREAT, 0644);
+    ra2_flash_fd = qemu_open_old(ra2_flash, O_RDWR | O_CREAT | O_BINARY, 0644);
     if (ra2_flash_fd < 0) {
         error_report("%s: flash=%s: %s", ra2_phone->machine, ra2_flash, strerror(errno));
         exit(1);
     }
     if (fstat(ra2_flash_fd, &st) == 0 && st.st_size == p->len &&
-        pread(ra2_flash_fd, p->data, p->len, 0) == (ssize_t)p->len) {
+        ngage_pread(ra2_flash_fd, p->data, p->len, 0) == (ssize_t)p->len) {
         info_report("%s: C: from %s", ra2_phone->machine, ra2_flash);
         return;
     }
@@ -396,7 +397,7 @@ static void ra2_flash_open(Ra2Part *p)
     for (uint32_t o = 0; o < p->len; o += 0x10000) {
         uint32_t n = MIN(0x10000u, p->len - o);
 
-        if (!buffer_is_zero(p->data + o, n) && pwrite(ra2_flash_fd, p->data + o, n, o) != n) {
+        if (!buffer_is_zero(p->data + o, n) && ngage_pwrite(ra2_flash_fd, p->data + o, n, o) != n) {
             error_report("%s: flash=%s: write failed", ra2_phone->machine, ra2_flash);
             exit(1);
         }

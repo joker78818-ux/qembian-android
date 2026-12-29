@@ -1,0 +1,60 @@
+# Windows: build the EKA1 qemu-system-arm.exe (scripts/build-qemu-ngage-win.sh, MSYS2/MinGW64)
+# and smoke-test it (version + the NGAGE machines registered). The exe is the CI artifact;
+# docs/windows.md has the local setup (the same MSYS2 packages) and how to run the phones.
+# Separate from ci.yml (the Linux host tests).
+
+name: Windows QEMU (qemu-ngage)
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "src/qemu-ngage/**"
+      - "patches/qemu-ngage/**"
+      - "scripts/build-qemu-ngage-win.sh"
+      - "sources.lock"
+      - ".github/workflows/windows-qemu-ngage.yml"
+  pull_request:
+    paths:
+      - "src/qemu-ngage/**"
+      - "patches/qemu-ngage/**"
+      - "scripts/build-qemu-ngage-win.sh"
+      - "sources.lock"
+      - ".github/workflows/windows-qemu-ngage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-qemu-ngage-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc mingw-w64-x86_64-meson mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf mingw-w64-x86_64-glib2 mingw-w64-x86_64-pixman
+            mingw-w64-x86_64-zlib mingw-w64-x86_64-python
+      - name: Build qemu-system-arm.exe (scripts/build-qemu-ngage-win.sh)
+        shell: msys2 {msystem: MINGW64}
+        run: ./scripts/build-qemu-ngage-win.sh
+      - name: Smoke test (version + NGAGE machines)
+        shell: msys2 {msystem: MINGW64}
+        run: |
+          ./build/qemu-ngage-win/build/qemu-system-arm.exe --version
+          ./build/qemu-ngage-win/build/qemu-system-arm.exe -machine help | grep -E "ngageqd|nokia6630|nokian70|nokia9210|p910i"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qemu-system-arm-win64
+          path: |
+            build/qemu-ngage-win/build/qemu-system-arm.exe
+            build/qemu-ngage-win/build/*.dll
+          if-no-files-found: error

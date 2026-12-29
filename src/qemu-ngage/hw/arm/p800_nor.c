@@ -21,6 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "qemu/osdep.h"
+#include "ngage_io.h"   /* ngage_pread/pwrite; qemu_open_old + O_BINARY at the opens */
 #include "qemu/units.h"
 #include "qemu/log.h"
 #include "qemu/error-report.h"
@@ -74,7 +75,7 @@ static uint16_t p800_nor_cfi(unsigned idx)
 
 static void p800_nor_save(P800Nor *s, uint32_t off, uint32_t len)
 {
-    if (s->fd >= 0 && pwrite(s->fd, s->mem + off, len, off) != (ssize_t)len) {
+    if (s->fd >= 0 && ngage_pwrite(s->fd, s->mem + off, len, off) != (ssize_t)len) {
         warn_report("p800: NOR file write at %08x failed", off);
     }
 }
@@ -290,13 +291,13 @@ void p800_nor_init(MemoryRegion *sys, const char *dir, const char *flash)
     s->done = timer_new_ns(QEMU_CLOCK_VIRTUAL, p800_nor_done, s);
     s->fd = -1;
     if (flash) {
-        s->fd = open(flash, O_RDWR | O_CREAT, 0644);
+        s->fd = qemu_open_old(flash, O_RDWR | O_CREAT | O_BINARY, 0644);
         if (s->fd < 0) {
             error_report("p800: flash=%s: %s", flash, strerror(errno));
             exit(1);
         }
         if (fstat(s->fd, &st) == 0 && st.st_size == NOR_SIZE &&
-            pread(s->fd, s->mem, NOR_SIZE, 0) == NOR_SIZE) {
+            ngage_pread(s->fd, s->mem, NOR_SIZE, 0) == NOR_SIZE) {
             info_report("p800: NOR from %s", flash);
             goto done;
         }

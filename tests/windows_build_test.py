@@ -1,0 +1,57 @@
+"""Windows (MSYS2/MinGW64) build of the EKA1 QEMU and the tools' Windows paths.
+
+The pins: the build script and the CI workflow exist and agree (same script, same exe name,
+the NGAGE machines smoke-tested), the boards' flash I/O goes through the portable helpers
+(qemu_open_old + O_BINARY, ngage_pread/pwrite in ngage_io.h), and the session tools carry
+their Windows transport (TCP ctl via ctl.port, repo-relative QMP paths, the -win exe default).
+Run: python3 -m unittest tests.windows_build_test
+"""
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def read(*parts):
+    return (REPO.joinpath(*parts)).read_text(encoding='utf-8', errors='replace')
+
+
+class WindowsBuild(unittest.TestCase):
+    def test_build_script(self):
+        s = read('scripts/build-qemu-ngage-win.sh')
+        for want in ('build/qemu-ngage-win', 'qemu-system-arm.exe', 'sources.lock',
+                     '--disable-slirp', 'patches/qemu-ngage/*.patch', 'CONFIG_NGAGE'):
+            self.assertIn(want, s)
+
+    def test_workflow(self):
+        w = read('.github/workflows/windows-qemu-ngage.yml')
+        for want in ('windows-latest', 'setup-msys2', 'MINGW64', 'build-qemu-ngage-win.sh',
+                     'qemu-system-arm.exe', '-machine help', 'qemu-system-arm-win64'):
+            self.assertIn(want, w)
+
+    def test_portable_flash_io(self):
+        h = read('src/qemu-ngage/hw/arm/ngage_io.h')
+        self.assertIn('ngage_pread', h)
+        self.assertIn('ngage_pwrite', h)
+        soc = read('src/qemu-ngage/hw/arm/nokia6630_soc.c')
+        self.assertIn('qemu_open_old(flash, O_RDWR | O_CREAT | O_BINARY, 0644)', soc)
+        self.assertIn('ngage_pwrite(', soc)
+        self.assertNotIn(' pwrite(rm1_nand_fd', soc)   # no raw pwrite( left (ngage_ prefix aside)
+
+    def test_tools_windows_paths(self):
+        run = read('eka1/tools/ngage_run.py')
+        self.assertIn('qemu-system-arm.exe', run)
+        self.assertIn('def sock_path', run)
+        sess = read('eka1/tools/ngage_sess.py')
+        self.assertIn('ctl.port', sess)
+        self.assertIn("os.name == 'posix'", sess)
+        self.assertIn('nr.sock_path', sess)
+
+    def test_doc(self):
+        d = read('docs/windows.md')
+        for want in ('MSYS2', 'build-qemu-ngage-win.sh', 'ngage_phone.py', 'PyQt6'):
+            self.assertIn(want, d)
+
+
+if __name__ == '__main__':
+    unittest.main()

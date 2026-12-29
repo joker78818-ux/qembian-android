@@ -20,7 +20,9 @@ class WindowsBuild(unittest.TestCase):
     def test_build_script(self):
         s = read('scripts/build-qemu-ngage-win.sh')
         for want in ('build/qemu-ngage-win', 'qemu-system-arm.exe', 'sources.lock',
-                     '--disable-slirp', 'patches/qemu-ngage/*.patch', 'CONFIG_NGAGE'):
+                     '--disable-slirp', 'patches/qemu-ngage/*.patch', 'CONFIG_NGAGE',
+                     # MSYS2 tar cannot create the u-boot symlinks under roms/ on Windows
+                     '--exclude "qemu-$VER/roms/*"'):
             self.assertIn(want, s)
 
     def test_workflow(self):

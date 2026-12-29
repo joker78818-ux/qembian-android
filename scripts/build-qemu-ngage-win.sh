@@ -29,7 +29,14 @@ if [ ! -f "downloads/qemu-$VER.tar.xz" ]; then
 fi
 if [ "${1:-}" = clean ] || [ ! -d "$SRC" ]; then
   rm -rf "$SRC" "$B/build"
-  tar -C "$B" -xJf "downloads/qemu-$VER.tar.xz"
+  # roms/ is a farm of symlinks (u-boot) that MSYS2 tar cannot create on Windows without
+  # the symlink privilege (run 52572476893 died here, exit 2); the arm-softmmu build
+  # needs none of it, so exclude it, tolerate any stray symlink elsewhere, then
+  # sanity-check that the tree actually arrived.
+  tar -C "$B" -xJf "downloads/qemu-$VER.tar.xz" --exclude "qemu-$VER/roms/*" || true
+  if [ ! -f "$SRC/configure" ] || [ ! -d "$SRC/hw/arm" ]; then
+    echo "error: incomplete QEMU extract in $SRC" >&2; exit 1
+  fi
 fi
 cp src/qemu-ngage/hw/arm/ngage*.[ch] src/qemu-ngage/hw/arm/semc_simcard.[ch] src/qemu-ngage/hw/arm/nokia9500*.[ch] src/qemu-ngage/hw/arm/nokia7710*.[ch] src/qemu-ngage/hw/arm/nokia6630*.[ch] src/qemu-ngage/hw/arm/p910i*.[ch] src/qemu-ngage/hw/arm/p800*.[ch] src/qemu-ngage/hw/arm/nokia9210*.[ch] src/qemu-ngage/hw/arm/nokiac6*.[ch] "$SRC/hw/arm/"
 # ngage-only QEMU changes (patches/qemu-ngage/*.patch); each is applied once per tree

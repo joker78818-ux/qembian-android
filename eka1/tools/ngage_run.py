@@ -14,7 +14,9 @@ usage: ngage_run.py [--model ngageqd] [--secs 5] [--name runN] [--rom eka1/rh29/
 import argparse, collections, os, pathlib, re, socket, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-QEMU = pathlib.Path(os.environ['NGAGE_QEMU']) if os.environ.get('NGAGE_QEMU') else ROOT / 'build/qemu-ngage/build/qemu-system-arm'   # NGAGE_QEMU: another build (A/B runs)
+QEMU = pathlib.Path(os.environ['NGAGE_QEMU']) if os.environ.get('NGAGE_QEMU') else \
+    ROOT / ('build/qemu-ngage-win/build/qemu-system-arm.exe' if os.name == 'nt'
+            else 'build/qemu-ngage/build/qemu-system-arm')   # NGAGE_QEMU: another build (A/B runs); the -win build is scripts/build-qemu-ngage-win.sh (MSYS2)
 
 # The phones on the ngage board (src/qemu-ngage/hw/arm/ngage.c NgageModel). Per phone: the QEMU
 # machine, its ROM, PPM segments and ISI table, the extraction root (manifest, user-exports.tsv)
@@ -285,8 +287,15 @@ def use_model(name):
     return M
 
 
+def sock_path(path):
+    """A QEMU unix-socket path as passed to QEMU and connected to here. On Windows an absolute
+    build/ path can exceed AF_UNIX's length limit, so the repo-relative path is used instead
+    (these tools run from the repo root, and so does the QEMU they start)."""
+    return os.path.relpath(path) if os.name == 'nt' else str(path)
+
+
 def monitor(path, cmds):
-    s = socket.socket(socket.AF_UNIX); s.connect(str(path)); s.settimeout(2)
+    s = socket.socket(socket.AF_UNIX); s.connect(sock_path(path)); s.settimeout(2)
     out = b''
 
     def drain():

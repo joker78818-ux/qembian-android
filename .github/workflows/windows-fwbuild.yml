@@ -1,0 +1,79 @@
+# Windows: test the Qt GUI apps (the Nokia firmware builder eka1/tools/ngage_fwbuild.py
+# and the all-in-one Qembian app eka1/tools/qembian.py) on the platform they target. The
+# pure logic is unit-tested headless everywhere else; here PyQt6 is installed and the
+# GuiSmoke classes actually construct both windows under Qt's offscreen platform (no
+# display needed on the runner), switch models and run builds through the worker
+# threads. --list/--check CLI smokes round it out.
+# Separate from windows-qemu-ngage.yml (the emulator build) and ci.yml (Linux host tests).
+
+name: Windows GUI apps (firmware builder + Qembian)
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "eka1/tools/ngage_fwbuild.py"
+      - "eka1/tools/qembian.py"
+      - "eka1/tools/ngage_run.py"
+      - "eka1/tools/eka1_extract.py"
+      - "eka1/dct4_extract.py"
+      - "tools/fiasco.py"
+      - "eka1/tools/xzip_core.py"
+      - "eka1/tools/rm1_nand.py"
+      - "eka1/tools/rae3_extract.py"
+      - "eka1/tools/ra2_extract.py"
+      - "tests/ngage_fwbuild_test.py"
+      - "tests/qembian_app_test.py"
+      - "tests/windows_build_test.py"
+      - "docs/windows.md"
+      - ".github/workflows/windows-fwbuild.yml"
+  pull_request:
+    paths:
+      - "eka1/tools/ngage_fwbuild.py"
+      - "eka1/tools/qembian.py"
+      - "eka1/tools/ngage_run.py"
+      - "eka1/tools/eka1_extract.py"
+      - "eka1/dct4_extract.py"
+      - "tools/fiasco.py"
+      - "eka1/tools/xzip_core.py"
+      - "eka1/tools/rm1_nand.py"
+      - "eka1/tools/rae3_extract.py"
+      - "eka1/tools/ra2_extract.py"
+      - "tests/ngage_fwbuild_test.py"
+      - "tests/qembian_app_test.py"
+      - "tests/windows_build_test.py"
+      - "docs/windows.md"
+      - ".github/workflows/windows-fwbuild.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-fwbuild-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fwbuild:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyQt6
+        run: python -m pip install PyQt6
+      - name: Unit tests (builder logic + offscreen-Qt window smoke)
+        shell: bash
+        run: |
+          rc=0
+          QT_QPA_PLATFORM=offscreen python -m unittest tests.ngage_fwbuild_test tests.qembian_app_test tests.windows_build_test -v > test-output.log 2>&1 || rc=$?
+          grep -E "^(FAIL|ERROR):|AssertionError" test-output.log | sed 's/%/%25/g' \
+            | while IFS= read -r line; do echo "::error::$line"; done || true
+          tail -n 80 test-output.log
+          exit $rc
+      - name: CLI smokes (--list shows the models; --check resolves QEMU from bin)
+        shell: bash
+        run: |
+          python eka1/tools/ngage_fwbuild.py --list | grep -E "nokian70|nokia6630|p910i|ngageqd"
+          touch qemu-dummy.exe && NGAGE_QEMU=qemu-dummy.exe python eka1/tools/qembian.py --check

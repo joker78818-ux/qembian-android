@@ -145,8 +145,8 @@ class Daemon:
                '-serial', 'file:%s' % (d / 'serial'),
                '-serial', (a.irda if a.irda and not irda_udp else 'file:%s' % (d / 'serial2')),
                '-serial', 'file:%s' % (d / 'serial3'),
-               '-monitor', 'unix:%s,server,nowait' % (d / 'mon'),
-               '-qmp', 'unix:%s,server,nowait' % (d / 'qmp'),
+               '-monitor', 'unix:%s,server,nowait' % nr.sock_path(d / 'mon'),
+               '-qmp', 'unix:%s,server,nowait' % nr.sock_path(d / 'qmp'),
                '-d', a.debug, '-D', str(d / 'qemu.log'), '-gdb', 'tcp:127.0.0.1:%d' % port, '-S'] \
             + (['-dfilter', a.dfilter] if a.dfilter else [])
         self.q = subprocess.Popen(cmd, stdout=open(d / 'qemu.out', 'w'), stderr=subprocess.STDOUT)
@@ -170,7 +170,11 @@ class Daemon:
                 self.conds[va] = cond
         self.t0 = time.time()
         self.cont()
-        ctl = socket.socket(socket.AF_UNIX); ctl.bind(str(d / 'ctl')); ctl.listen(4)
+        # TCP loopback, port published in ctl.port: an AF_UNIX socket file does not exist as a
+        # filesystem entry on Windows (bind/connect are name-based there), so readiness cannot
+        # be an exists() check; TCP behaves the same on both, and select()s the same.
+        ctl = socket.socket(); ctl.bind(('127.0.0.1', 0)); ctl.listen(4)
+        (d / 'ctl.port').write_text(str(ctl.getsockname()[1]))
         while True:
             if self.q.poll() is not None:
                 self.state = 'exited'
@@ -367,7 +371,7 @@ class Qmp:
 
     def __init__(self, name):
         self.s = socket.socket(socket.AF_UNIX)
-        self.s.connect(str(sdir(name) / 'qmp'))
+        self.s.connect(nr.sock_path(sdir(name) / 'qmp'))
         self.f = self.s.makefile('rw')
         json.loads(self.f.readline())                  # greeting
         self.cmd('qmp_capabilities')
@@ -382,8 +386,8 @@ class Qmp:
 
 
 def call(name, req, timeout=60):
-    c = socket.socket(socket.AF_UNIX); c.settimeout(timeout)
-    c.connect(str(sdir(name) / 'ctl'))
+    c = socket.socket(); c.settimeout(timeout)
+    c.connect(('127.0.0.1', int((sdir(name) / 'ctl.port').read_text())))
     c.sendall((json.dumps(req) + '\n').encode())
     return json.loads(c.makefile().readline())
 
@@ -499,7 +503,7 @@ def main():
                 q.kill()
         return
     if a.op == 'start':
-        if (d / 'ctl').exists():
+        if (d / 'ctl.port').exists():
             try:
                 call(a.session, {'op': 'status'}, 2)
                 sys.exit('session %s is running (stop it first)' % a.session)
@@ -514,13 +518,13 @@ def main():
                 '--debug', a.debug, '--dfilter', a.dfilter, '--rom', a.rom, '--ppm', a.ppm, '--isi', a.isi,
                 '--flash', os.path.abspath(a.flash) if a.flash else '',
                 '--mmc', os.path.abspath(a.mmc) if a.mmc else '', '--irda', a.irda, '--nos', a.nos, '--dsp', a.dsp, '--sim', a.sim]
-        dproc = subprocess.Popen(args, start_new_session=True, stdin=subprocess.DEVNULL,
+        dproc = subprocess.Popen(args, start_new_session=(os.name == 'posix'), stdin=subprocess.DEVNULL,
                                  stdout=open(d / 'daemon.out', 'w'), stderr=subprocess.STDOUT)
         for _ in range(100):
-            if (d / 'ctl').exists() or dproc.poll() is not None:
+            if (d / 'ctl.port').exists() or dproc.poll() is not None:
                 break
             time.sleep(0.1)
-        if not (d / 'ctl').exists():
+        if not (d / 'ctl.port').exists():
             sys.exit('session did not start:\n' + (d / 'daemon.out').read_text()[-1500:])
         show(call(a.session, {'op': 'status'}))
         return
@@ -532,6 +536,8 @@ def main():
             print('%08x: %s' % (va + 4 * i, ' '.join('%08x' % x for x in words[i:i + 4])))
         return
     if a.op == 'cpu':
+        if os.name != 'posix':
+            sys.exit('cpu: Linux only (reads /proc)')
         # host CPU the session's QEMU uses over SECS (default 10): 100 = one host core busy; ~0 = the guest idles
         secs = float(a.args[0]) if a.args else 10.0
         pid = int((d / 'qemu.pid').read_text())

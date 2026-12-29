@@ -1,2 +1,4 @@
 # patches carry the line endings of the sources they apply to (some Symbian sources are CRLF)
 *.patch -text
+# shell scripts must stay LF: a CRLF checkout on a Windows runner puts \r tokens into bash
+*.sh text eol=lf

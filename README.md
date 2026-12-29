@@ -188,6 +188,9 @@ automatically when there is no host build. With the development packages listed 
 `container/Containerfile.modern` installed on the host, `scripts/build-qemu-modern.sh` without
 `--container` builds a native QEMU instead.
 
+On Windows, the EKA1 phones build and run natively (MSYS2/MinGW64 +
+`scripts/build-qemu-ngage-win.sh`, then the same phone window): [docs/windows.md](docs/windows.md).
+
 Guest code built with GCC 14 (the OpenGL ES library, the sydb on-phone agent) also needs the
 Nokia S60 3rd Edition SDK, which cannot be redistributed. It is mounted at build time. Build these
 before `tools/device.py build`, which puts the OpenGL ES library into the ROM when it exists:

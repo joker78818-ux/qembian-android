@@ -19,6 +19,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "qemu/osdep.h"
+#include "ngage_io.h"   /* ngage_pread/pwrite; qemu_open_old + O_BINARY at the opens */
 #include "qemu/units.h"
 #include "qemu/log.h"
 #include "qapi/error.h"
@@ -386,7 +387,7 @@ static void doc_cmd(P910Doc *d, uint32_t cmd)
             return;
         }
         if (wr && d->fd >= 0 &&
-            pwrite(d->fd, d->disk + (uint64_t)sec * 512, cnt * 512, (off_t)sec * 512) != cnt * 512) {
+            ngage_pwrite(d->fd, d->disk + (uint64_t)sec * 512, cnt * 512, (off_t)sec * 512) != cnt * 512) {
             warn_report("p910i: C: write to %s failed", p910_flash_file());
         }
         d->r[5] = 0;
@@ -461,8 +462,8 @@ static void doc_init(MemoryRegion *sys)
     d->sectors = len / 512;
     d->fd = -1;
     if (flash) {
-        d->fd = open(flash, O_RDWR | O_CREAT, 0644);
-        if (d->fd < 0 || (strcmp(path, flash) && pwrite(d->fd, buf, len, 0) != (ssize_t)len)) {
+        d->fd = qemu_open_old(flash, O_RDWR | O_CREAT | O_BINARY, 0644);
+        if (d->fd < 0 || (strcmp(path, flash) && ngage_pwrite(d->fd, buf, len, 0) != (ssize_t)len)) {
             error_report("p910i: cannot write C: to %s", flash);
             exit(1);
         }

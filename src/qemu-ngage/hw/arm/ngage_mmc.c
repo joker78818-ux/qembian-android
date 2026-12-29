@@ -27,6 +27,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "qemu/osdep.h"
+#include "ngage_io.h"   /* ngage_pread/pwrite; qemu_open_old + O_BINARY at the opens */
 #include "qemu/log.h"
 #include "qemu/error-report.h"
 #include "system/address-spaces.h"
@@ -149,7 +150,7 @@ static void mmc_cid(uint32_t w[4])
 static bool mmc_io(int fd, uint8_t *buf, uint32_t n, uint64_t at, bool wr)
 {
     while (n) {
-        ssize_t r = wr ? pwrite(fd, buf, n, at) : pread(fd, buf, n, at);
+        ssize_t r = wr ? ngage_pwrite(fd, buf, n, at) : ngage_pread(fd, buf, n, at);
         if (r < 0 && errno == EINTR) {
             continue;
         }
@@ -502,7 +503,7 @@ void ngage_mmc_init(MemoryRegion *sys, qemu_irq *intc, const char *card)
     dma_s = s;
     s->fd = -1;
     if (card) {
-        int fd = open(card, O_RDWR);
+        int fd = qemu_open_old(card, O_RDWR | O_BINARY);
         off_t size = fd < 0 ? -1 : lseek(fd, 0, SEEK_END);
         if (fd < 0 || size < 0) {
             error_report("ngage: mmc card %s: %s", card, strerror(errno));

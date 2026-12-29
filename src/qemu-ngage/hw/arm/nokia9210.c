@@ -20,6 +20,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "qemu/osdep.h"
+#include "ngage_io.h"   /* ngage_pread/pwrite; qemu_open_old + O_BINARY at the opens */
 #include "qemu/units.h"
 #include "qemu/error-report.h"
 #include "qemu/log.h"
@@ -648,7 +649,7 @@ static QEMUTimer *rae3_df_saver;
 static void rae3_df_save(void *opaque)
 {
     if (rae3_df_fd >= 0 && rae3_df.dirty) {
-        if (pwrite(rae3_df_fd, rae3_df.mem + rae3_df.dirty_lo, rae3_df.dirty_hi - rae3_df.dirty_lo,
+        if (ngage_pwrite(rae3_df_fd, rae3_df.mem + rae3_df.dirty_lo, rae3_df.dirty_hi - rae3_df.dirty_lo,
                    rae3_df.dirty_lo) < 0) {
             warn_report("nokia9210: cannot write %s", rae3_flash_file);
         }
@@ -705,12 +706,12 @@ static void rae3_dataflash_init(MemoryRegion *sys)
     memset(rae3_df.mem, 0xff, RAE3_DF_SIZE);
     rae3_df_reset(&rae3_df);
     if (rae3_flash_file && !rae3_is_i) {    /* the 9210i's C: is the DiskOnChip (rae5_blk_*) */
-        rae3_df_fd = open(rae3_flash_file, O_RDWR | O_CREAT, 0644);
+        rae3_df_fd = qemu_open_old(rae3_flash_file, O_RDWR | O_CREAT | O_BINARY, 0644);
         if (rae3_df_fd < 0) {
             error_report("nokia9210: cannot open %s", rae3_flash_file);
             exit(1);
         }
-        if (pread(rae3_df_fd, rae3_df.mem, RAE3_DF_SIZE, 0) != RAE3_DF_SIZE) {
+        if (ngage_pread(rae3_df_fd, rae3_df.mem, RAE3_DF_SIZE, 0) != RAE3_DF_SIZE) {
             memset(rae3_df.mem, 0xff, RAE3_DF_SIZE);       /* new: a blank chip */
             rae3_df_touch(&rae3_df, 0, RAE3_DF_SIZE);
         }
@@ -796,7 +797,7 @@ static void rae5_blk_write(void *opaque, hwaddr a, uint64_t v, unsigned size)
         return;
     }
     if (v == 2 && rae5_blk.fd >= 0 &&
-        pwrite(rae5_blk.fd, rae5_blk.data + (uint64_t)sec * 512, (size_t)cnt * 512, (off_t)sec * 512) !=
+        ngage_pwrite(rae5_blk.fd, rae5_blk.data + (uint64_t)sec * 512, (size_t)cnt * 512, (off_t)sec * 512) !=
         (ssize_t)cnt * 512) {
         warn_report("nokia9210i: flash file: write of sectors %u+%u failed", sec, cnt);
     }
@@ -835,7 +836,7 @@ static void rae5_doc_init(MemoryRegion *sys)
 
     rae5_blk.data = g_malloc0(RAE5_DOC_BYTES);
     if (rae3_flash_file) {
-        rae5_blk.fd = open(rae3_flash_file, O_RDWR | O_CREAT, 0644);
+        rae5_blk.fd = qemu_open_old(rae3_flash_file, O_RDWR | O_CREAT | O_BINARY, 0644);
         if (rae5_blk.fd < 0) {
             error_report("nokia9210i: cannot open %s", rae3_flash_file);
             exit(1);
@@ -855,7 +856,7 @@ static void rae5_doc_init(MemoryRegion *sys)
             exit(1);
         }
         if (st.st_size == RAE5_DOC_BYTES &&
-            pread(rae5_blk.fd, rae5_blk.data, RAE5_DOC_BYTES, 0) == RAE5_DOC_BYTES) {
+            ngage_pread(rae5_blk.fd, rae5_blk.data, RAE5_DOC_BYTES, 0) == RAE5_DOC_BYTES) {
             info_report("nokia9210i: C: from %s", rae3_flash_file);
         } else if (st.st_size == RAE5_DOC_BYTES) {
             error_report("nokia9210i: cannot read %s", rae3_flash_file);

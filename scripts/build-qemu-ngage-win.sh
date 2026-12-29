@@ -88,6 +88,3 @@ for dll in libglib-2.0-0.dll libgobject-2.0-0.dll libpixman-1-0.dll libpcre2-8-0
   [ -f "$DLLDIR/$dll" ] && cp -n "$DLLDIR/$dll" . || true
 done
 ls -l qemu-system-arm.exe
-|| true
-done
-ls -l qemu-system-arm.exe

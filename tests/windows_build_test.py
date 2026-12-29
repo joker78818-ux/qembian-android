@@ -27,6 +27,18 @@ class WindowsBuild(unittest.TestCase):
                      '-t targets'):
             self.assertIn(want, s)
 
+    def test_build_script_syntax(self):
+        # bash parses incrementally: a stray token near EOF (run 52580852826) only bites
+        # AFTER a successful 15-minute build, so pin the whole file up front
+        import shutil
+        import subprocess
+        bash = shutil.which('bash')
+        if not bash:
+            self.skipTest('no bash on this host')
+        r = subprocess.run([bash, '-n', str(REPO / 'scripts/build-qemu-ngage-win.sh')],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_workflow(self):
         w = read('.github/workflows/windows-qemu-ngage.yml')
         for want in ('windows-latest', 'setup-msys2', 'UCRT64', 'build-qemu-ngage-win.sh',

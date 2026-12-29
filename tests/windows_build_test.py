@@ -61,6 +61,13 @@ class WindowsBuild(unittest.TestCase):
         # *.sh stays LF on Windows checkouts (.gitattributes), or bash sees \r tokens
         self.assertIn('*.sh text eol=lf', read('.gitattributes'))
 
+    def test_fwbuild_workflow(self):
+        w = read('.github/workflows/windows-fwbuild.yml')
+        for want in ('windows-latest', 'setup-python', 'PyQt6',
+                     'tests.ngage_fwbuild_test', 'QT_QPA_PLATFORM=offscreen',
+                     'ngage_fwbuild.py --list'):
+            self.assertIn(want, w)
+
     def test_portable_flash_io(self):
         h = read('src/qemu-ngage/hw/arm/ngage_io.h')
         self.assertIn('ngage_pread', h)

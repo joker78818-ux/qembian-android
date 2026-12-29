@@ -8,12 +8,16 @@ smoke-imported when PyQt6 exists (the module must import without it — lazy Qt)
 Run: python3 -m unittest tests.ngage_fwbuild_test
 """
 import json
+import os
 import struct
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')   # before any PyQt6 import (CI smoke)
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / 'eka1/tools'))
@@ -190,6 +194,68 @@ class Zip(unittest.TestCase):
             names = [p.name for p in got]
             self.assertEqual(['RM84_51003301.C0', 'RM84_51003301.V05'], names)
             self.assertEqual(b'variant', (td / 'out' / 'sub' / 'RM84_51003301.V05').read_bytes())
+
+
+@unittest.skipUnless(fw.HAVE_QT, 'PyQt6 not installed (CI installs it on windows-latest)')
+class GuiSmoke(unittest.TestCase):
+    """The real window, offscreen: constructs, switches models, and runs one build
+    (with fake firmware, so it must fail cleanly through the worker thread)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = fw.QtWidgets.QApplication.instance() or fw.QtWidgets.QApplication([])
+
+    def _window(self):
+        w = fw.Window()
+        self.addCleanup(w.close)
+        return w
+
+    def _select(self, w, model):
+        i = w.model_box.findData(model)
+        self.assertGreaterEqual(i, 0, model)
+        w.model_box.setCurrentIndex(i)
+
+    def test_window_defaults(self):
+        w = self._window()
+        self.assertEqual(24, w.model_box.count())
+        self.assertEqual('nokian70', w._model())
+        self.assertTrue(w.out_edit.text().endswith('eka1/rm84'), w.out_edit.text())
+        self.assertTrue(w.build_btn.isEnabled())
+        self.assertIn('BB5 FIASCO', w.hint.text())
+
+    def test_manual_model_disables_build_then_switch_back(self):
+        w = self._window()
+        self._select(w, 'p910i')
+        self.assertFalse(w.build_btn.isEnabled())
+        self.assertIn('semc', w.hint.text())
+        self._select(w, 'nokia6630')
+        self.assertTrue(w.build_btn.isEnabled())
+        self.assertTrue(w.out_edit.text().endswith('eka1/rm1'), w.out_edit.text())
+
+    def test_build_with_fake_firmware_fails_cleanly(self):
+        w = self._window()
+        with tempfile.TemporaryDirectory() as td:
+            for name in ('RM84_51003301.C0', 'RM84_51003301.V05'):
+                (Path(td) / name).write_bytes(b'not a real fiasco file')
+            w._add_paths([Path(td) / 'RM84_51003301.C0', Path(td) / 'RM84_51003301.V05'])
+            self.assertEqual(2, w.file_list.count())
+            w._build()
+            self.assertIsNotNone(w.worker)
+            for _ in range(2400):                     # ~2 min budget, pumped manually
+                self.app.processEvents()
+                if not w.worker.isRunning():
+                    break
+                time.sleep(0.05)
+            self.assertFalse(w.worker.isRunning())
+            w.worker.wait(5000)
+            self.assertTrue(w.status.text().startswith('Failed'), w.status.text())
+            self.assertTrue(w.build_btn.isEnabled())
+
+
+class NoQtFallback(unittest.TestCase):
+    @unittest.skipIf(fw.HAVE_QT, 'PyQt6 present on this host')
+    def test_gui_main_returns_2_without_qt(self):
+        self.assertEqual(2, fw.gui_main([]))
 
 
 if __name__ == '__main__':

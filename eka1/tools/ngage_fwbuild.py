@@ -370,14 +370,18 @@ def list_models() -> None:
 # the Qt window (PyQt6 imported lazily so the module stays importable headless)
 # ---------------------------------------------------------------------------
 
-def gui_main(argv=None) -> int:
-    try:
-        from PyQt6 import QtCore, QtGui, QtWidgets
-    except ImportError:
-        print('ngage_fwbuild: PyQt6 is not installed — run: python -m pip install PyQt6',
-              file=sys.stderr)
-        return 2
+# The Qt window. PyQt6 is imported optionally at module level: without it the pure
+# builder logic above still imports and runs (headless hosts, tests); the window
+# classes are only defined when Qt is present.
+try:
+    from PyQt6 import QtCore, QtGui, QtWidgets
+    HAVE_QT = True
+except ImportError:                      # pragma: no cover - depends on the host
+    QtCore = QtGui = QtWidgets = None    # type: ignore[assignment]
+    HAVE_QT = False
 
+
+if HAVE_QT:
     class Worker(QtCore.QThread):
         line = QtCore.pyqtSignal(str)
         done = QtCore.pyqtSignal(bool, str)
@@ -582,6 +586,11 @@ def gui_main(argv=None) -> int:
                 self.status.setText('Failed — see the log above.')
                 self._log('FAILED: %s' % msg)
 
+def gui_main(argv=None) -> int:
+    if not HAVE_QT:
+        print('ngage_fwbuild: PyQt6 is not installed — run: python -m pip install PyQt6',
+              file=sys.stderr)
+        return 2
     app = QtWidgets.QApplication(argv if argv is not None else sys.argv)
     win = Window()
     win.show()

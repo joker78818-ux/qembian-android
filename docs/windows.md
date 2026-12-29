@@ -84,6 +84,8 @@ the Communicators) and writes the layout above, verifying the ROM header on the 
 UIQ phones (P800/P900/P910i) are not automated yet (their `tools/fw/semc.py` flow is
 manual, see the app's note). It also runs headless:
 `python eka1/tools/ngage_fwbuild.py --list` shows every model's builder and output tree.
+CI (`.github/workflows/windows-fwbuild.yml`) tests it on `windows-latest` — including a
+smoke test that opens the real window under offscreen Qt.
 
 ## 3. Install Python for the phone window
 

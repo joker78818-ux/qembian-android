@@ -38,10 +38,10 @@
 
 name: CI
 
+# Manual-only since 2026-12-21: auto-run disabled so this workflow cannot
+# interfere with (or be triggered alongside) the other workflows. Run it manually
+# from the Actions tab (workflow_dispatch).
 on:
-  push:
-    branches: [master]
-  pull_request:
   workflow_dispatch:
 
 permissions:

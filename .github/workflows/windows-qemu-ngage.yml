@@ -48,36 +48,38 @@ jobs:
         shell: "msys2 {0}"
         run: |
           rc=0
-          bash -x scripts/build-qemu-ngage-win.sh > build-step.log 2>&1 || rc=$?
+          bash scripts/build-qemu-ngage-win.sh > build-step.log 2>&1 || rc=$?
           tail -n 60 build-step.log
-          # || true on both: under the runner's bash -eo pipefail a no-match grep would
-          # kill the step before exit $rc (it ate runs 52580852826..52587454267)
-          emit_tail() {
-            tail -n "$2" "$1" 2>/dev/null | sed 's/%/%25/g; s/\r$//' | cut -c1-300 \
-              | while IFS= read -r line; do echo "::error::$line"; done || true
-          }
-          emit() {
-            grep -inE "$2" "$1" 2>/dev/null \
-              | head -10 | sed 's/%/%25/g; s/\r$//' | cut -c1-300 \
-              | while IFS= read -r line; do echo "::error::$line"; done || true
-          }
-          echo "::error::--- build-step.log tail (script exit $rc) ---"
-          emit_tail build-step.log 25
-          echo "::error::--- build log tail ---"
-          emit_tail build/logs/qemu-ngage-win-build.log 15
-          emit build-step.log 'FAILED:|: error:|undefined reference|cannot find|fatal error|ld returned'
-          emit build/logs/qemu-ngage-win-configure.log 'ERROR:'
-          summary="$(cygpath -u "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "$GITHUB_STEP_SUMMARY")"
-          {
-            echo "## build step log (exit $rc)"
-            echo '```text'
-            tail -n 150 build-step.log
-            if [ -f build/logs/qemu-ngage-win-configure.log ]; then
-              echo '## configure log tail'
-              tail -n 60 build/logs/qemu-ngage-win-configure.log
-            fi
-            echo '```'
-          } >> "$summary" 2>/dev/null || true
+          if [ "$rc" -ne 0 ]; then
+            # || true on both emitters: under the runner's bash -eo pipefail a no-match
+            # grep would kill the step before exit $rc (runs 52580852826..52587454267)
+            emit_tail() {
+              tail -n "$2" "$1" 2>/dev/null | sed 's/%/%25/g; s/\r$//' | cut -c1-300 \
+                | while IFS= read -r line; do echo "::error::$line"; done || true
+            }
+            emit() {
+              grep -inE "$2" "$1" 2>/dev/null \
+                | head -10 | sed 's/%/%25/g; s/\r$//' | cut -c1-300 \
+                | while IFS= read -r line; do echo "::error::$line"; done || true
+            }
+            echo "::error::--- build-step.log tail (script exit $rc) ---"
+            emit_tail build-step.log 20
+            echo "::error::--- build log tail ---"
+            emit_tail build/logs/qemu-ngage-win-build.log 10
+            emit build-step.log 'FAILED:|: error:|undefined reference|cannot find|fatal error|ld returned'
+            emit build/logs/qemu-ngage-win-configure.log 'ERROR:'
+            summary="$(cygpath -u "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "$GITHUB_STEP_SUMMARY")"
+            {
+              echo "## build step log (exit $rc)"
+              echo '```text'
+              tail -n 150 build-step.log
+              if [ -f build/logs/qemu-ngage-win-configure.log ]; then
+                echo '## configure log tail'
+                tail -n 60 build/logs/qemu-ngage-win-configure.log
+              fi
+              echo '```'
+            } >> "$summary" 2>/dev/null || true
+          fi
           exit $rc
       - name: Smoke test (version + NGAGE machines)
         shell: "msys2 {0}"

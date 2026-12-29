@@ -37,9 +37,10 @@ class WindowsBuild(unittest.TestCase):
         self.assertIn('shell: "msys2 {0}"', w)
         self.assertNotIn('{msystem:', w)
         self.assertNotIn('mingw-w64-x86_64-pixman', w)
-        # the MSYS tools the script shells out to, and the build log must land in the job
-        # summary (the raw run log is not always fetchable; run 52571743186 died exit 2)
-        for want in ('GITHUB_STEP_SUMMARY', 'curl xz patch'):
+        # the MSYS tools the script shells out to (git: meson wrap downloads, run 52572963327),
+        # and the build log must land in the job summary (the raw run log is not always
+        # fetchable; run 52571743186 died exit 2)
+        for want in ('GITHUB_STEP_SUMMARY', 'curl xz patch git'):
             self.assertIn(want, w)
         # *.sh stays LF on Windows checkouts (.gitattributes), or bash sees \r tokens
         self.assertIn('*.sh text eol=lf', read('.gitattributes'))

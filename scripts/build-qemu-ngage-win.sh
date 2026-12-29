@@ -5,7 +5,8 @@
 # MINGW64 repo no longer carries e.g. pixman; UCRT64 is the current default environment):
 #   pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja \
 #             mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 \
-#             mingw-w64-ucrt-x86_64-pixman mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python
+#             mingw-w64-ucrt-x86_64-pixman mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-python \
+#             curl xz patch git   # git: meson downloads QEMU's dtc/keycodemap wraps with it
 #   scripts/build-qemu-ngage-win.sh [clean]
 # Output: build/qemu-ngage-win/build/qemu-system-arm.exe (+ the MinGW runtime DLLs it needs,
 # copied beside it). Configure downloads QEMU's meson wraps (dtc, keycodemap) as the Linux
@@ -33,7 +34,8 @@ if [ "${1:-}" = clean ] || [ ! -d "$SRC" ]; then
   # the symlink privilege (run 52572476893 died here, exit 2); the arm-softmmu build
   # needs none of it, so exclude it, tolerate any stray symlink elsewhere, then
   # sanity-check that the tree actually arrived.
-  tar -C "$B" -xJf "downloads/qemu-$VER.tar.xz" --exclude "qemu-$VER/roms/*" || true
+  tar -C "$B" -xJf "downloads/qemu-$VER.tar.xz" \
+    --exclude "qemu-$VER/roms/*" --exclude "qemu-$VER/tests/lcitool/*" || true
   if [ ! -f "$SRC/configure" ] || [ ! -d "$SRC/hw/arm" ]; then
     echo "error: incomplete QEMU extract in $SRC" >&2; exit 1
   fi

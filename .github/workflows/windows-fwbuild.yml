@@ -76,4 +76,4 @@ jobs:
         shell: bash
         run: |
           python eka1/tools/ngage_fwbuild.py --list | grep -E "nokian70|nokia6630|p910i|ngageqd"
-          NGAGE_QEMU="$(command -v python)" python eka1/tools/qembian.py --check
+          touch qemu-dummy.exe && NGAGE_QEMU=qemu-dummy.exe python eka1/tools/qembian.py --check
